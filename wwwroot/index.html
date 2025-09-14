@@ -1,0 +1,25 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+    <title>Real-Time UI</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/7.0.5/signalr.min.js"></script>
+</head>
+<body>
+    <h2>Responses</h2>
+    <div id="grid"></div>
+
+    <script>
+    const connection = new signalR.HubConnectionBuilder()
+      .withUrl("/responses")
+      .build();
+
+    connection.on("ReceiveResponse", (data) => {
+      const div = document.createElement("div");
+      div.innerText = JSON.stringify(data);
+      document.getElementById("grid").prepend(div);
+    });
+
+    connection.start().catch(err => console.error(err));
+    </script>
+</body>
+</html>

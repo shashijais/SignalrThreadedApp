@@ -1,0 +1,6 @@
+@SignalrThreadedApp_HostAddress = http://localhost:5083
+
+GET {{SignalrThreadedApp_HostAddress}}/responses/
+Accept: application/json
+
+###
