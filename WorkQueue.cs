@@ -55,38 +55,45 @@ namespace SignalrThreadedApp
 
         private void WorkerLoop()
         {
-            foreach (var work in _blockingQueue.GetConsumingEnumerable())
+            try
             {
-                if (!_running) break;
-
-                if (work.CancellationToken.IsCancellationRequested)
+                foreach (var work in _blockingQueue.GetConsumingEnumerable())
                 {
-                    work.Completion.TrySetCanceled();
-                    continue;
-                }
-
-                try
-                {
-                    // Execute provided work function
-                    var resultTask = work.WorkFunc();
-                    resultTask.Wait(work.CancellationToken); // sync wait on dedicated worker thread
-
-                    var result = resultTask.Result;
-
+                    if (!_running) break;
+                    
                     if (work.CancellationToken.IsCancellationRequested)
+                    {
                         work.Completion.TrySetCanceled();
-                    else
-                        work.Completion.TrySetResult(result);
+                        continue;
+                    }
+
+                    try
+                    {
+                        // Execute provided work function
+                        var resultTask = work.WorkFunc();
+                        resultTask.Wait(work.CancellationToken); // sync wait on dedicated worker thread
+
+                        var result = resultTask.Result;
+
+                        if (work.CancellationToken.IsCancellationRequested)
+                            work.Completion.TrySetCanceled();
+                        else
+                            work.Completion.TrySetResult(result);
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        work.Completion.TrySetCanceled();
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogError(ex, "Error processing work item");
+                        work.Completion.TrySetException(ex);
+                    }
                 }
-                catch (OperationCanceledException)
-                {
-                    work.Completion.TrySetCanceled();
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogError(ex, "Error processing work item");
-                    work.Completion.TrySetException(ex);
-                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Worker thread encountered an error");
             }
         }
 
@@ -102,7 +109,10 @@ namespace SignalrThreadedApp
                     if (!t.Join(2000))
                         _logger.LogWarning("Worker {name} did not exit in time.", t.Name);
                 }
-                catch (ThreadStateException) { }
+                catch (ThreadStateException tx) 
+                {
+                    _logger.LogError(tx, "Error stopping worker thread {name}", t.Name);
+                }
             }
         }
     }
