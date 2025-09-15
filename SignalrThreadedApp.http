@@ -1,6 +1,6 @@
 @SignalrThreadedApp_HostAddress = http://localhost:5083
 
-GET {{SignalrThreadedApp_HostAddress}}/responses/
+GET {{SignalrThreadedApp_HostAddress}}/api/lookup?rfId=RFID44
 Accept: application/json
 
 ###

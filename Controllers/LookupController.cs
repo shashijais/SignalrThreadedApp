@@ -26,7 +26,7 @@ namespace SignalrThreadedApp.Controllers
             _hub = hub;
         }
 
-        [HttpGet()]
+        [HttpGet]
         public async Task<IActionResult> GeValue([FromQuery] string rfId, CancellationToken cancellationToken)
         {
             if (_queue.QueueCount > 50_000)
